@@ -1,6 +1,6 @@
 import hashlib
 import json
-import uuid
+import uuid     # universal unique identifier
 
 def request_fingerprint(operation, wallet_ids, amount_minor, extra=None):
     payload = {
