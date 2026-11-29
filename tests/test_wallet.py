@@ -506,6 +506,45 @@ class WalletTests(unittest.TestCase):
 
         self.assertTrue(result.success)
 
+    def test_daily_transfer_limit_counts_transfers_not_withdrawals(self):
+        # Configure daily transfer limit to 100 EGP.
+        with self.db.transaction() as conn:
+            conn.execute(
+                """
+                INSERT INTO transaction_policies
+                    (policy_key, policy_value, updated_at)
+                VALUES (?, ?, CURRENT_TIMESTAMP)
+                ON CONFLICT(policy_key)
+                DO UPDATE SET policy_value=excluded.policy_value
+                """,
+                ("daily_transfer_minor", 10000),
+            )
+            conn.commit()
+
+        # Fund the sender's wallet.
+        deposit = self.wallet.deposit(
+            self.wa, "300", "deposit-transfer-limit", self.pa
+        )
+        self.assertTrue(deposit.success)
+
+        # First transfer: 80 EGP.
+        first = self.transfer.transfer(
+            self.wa, self.wb, "80", "transfer-limit-1", self.pa
+        )
+        self.assertTrue(
+            first.success,
+            f"Code: {first.code}, Message: {first.message}"
+        )
+
+        # Second transfer: another 80 EGP.
+        second = self.transfer.transfer(
+            self.wa, self.wb, "80", "transfer-limit-2", self.pa
+        )
+
+        # Total would be 160 EGP, exceeding the 100 EGP limit.
+        self.assertFalse(second.success)
+        self.assertEqual(second.code, "DAILY_LIMIT_EXCEEDED")
+
 
 if __name__ == "__main__":
     unittest.main()
