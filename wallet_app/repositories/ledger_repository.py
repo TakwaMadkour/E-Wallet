@@ -24,3 +24,14 @@ class LedgerRepository:
                ON t.transaction_id=le.transaction_id
                ORDER BY le.entry_id DESC LIMIT ?""", (limit,)
         ).fetchall()
+
+    def get_by_transaction(self, conn, transaction_id):
+        return conn.execute(
+            """
+            SELECT *
+            FROM ledger_entries
+            WHERE transaction_id=?
+            ORDER BY entry_id
+            """,
+            (transaction_id,)
+        ).fetchall()

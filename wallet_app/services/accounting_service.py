@@ -1,8 +1,12 @@
 from wallet_app.result import Result
+from wallet_app.repositories.accounting_repository import (AccountingRepository)
+
 
 class AccountingService:
     """Posts balanced double-entry journal lines alongside the wallet sub-ledger."""
-    def __init__(self, db): self.db = db
+    def __init__(self, db): 
+        self.db = db
+        self.repository = AccountingRepository()
 
     @staticmethod
     def post(conn, transaction_id, lines):

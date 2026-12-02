@@ -1,6 +1,7 @@
 class WalletRepository:
     def create(self, conn, user_id):
-        cur = conn.execute("INSERT INTO wallets(user_id) VALUES(?)", (user_id,))
+        cur = conn.execute(
+            "INSERT INTO wallets(user_id) VALUES(?)", (user_id,))
         return cur.lastrowid
 
     def get(self, conn, wallet_id):
@@ -21,3 +22,23 @@ class WalletRepository:
             "FROM ledger_entries WHERE wallet_id=?", (wallet_id,)
         ).fetchone()
         return int(row["balance"])
+
+    def can_access(self, conn, wallet_id, principal, allow_admin=False):
+        if principal is None:
+            return False
+
+        row = conn.execute(
+            "SELECT user_id FROM wallets WHERE wallet_id=?",
+            (wallet_id,)
+        ).fetchone()
+
+        if row is None:
+            return False
+
+        if principal.role == "admin" and allow_admin:
+            return True
+
+        return (
+            principal.role == "customer"
+            and int(row["user_id"]) == int(principal.user_id)
+        )
